@@ -42,10 +42,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh api "repos/${{ github.repository }}/pages" > /dev/null 2>&1; then
-            echo "::error::This repository has no GitHub Pages site, so there is nothing to deploy to. Create it with: gh api repos/${{ github.repository }}/pages -X POST -f build_type=workflow (the weekly prototype job does this in scripts/prototype_repo.py)."
-            exit 1
-          fi
+          for attempt in $(seq 1 10); do
+            if gh api "repos/${{ github.repository }}/pages" > /dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::This repository has no GitHub Pages site, so there is nothing to deploy to. Create it with: gh api repos/${{ github.repository }}/pages -X POST -f build_type=workflow (the weekly prototype job does this in scripts/prototype_repo.py)."
+          exit 1
 
       - id: deployment
         uses: actions/deploy-pages@v4
